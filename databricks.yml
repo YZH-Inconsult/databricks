@@ -1,0 +1,16 @@
+bundle:
+  name: sales_bundle
+
+include:
+  - resources/*.yml
+
+targets:
+  dev:
+    mode: development
+    default: true
+
+  prod:
+    resources:
+      jobs:
+        sales_etl_job_v2:
+          name: sales_etl_bundle_prod

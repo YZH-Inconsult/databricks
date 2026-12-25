@@ -1,0 +1,13 @@
+resources:
+  jobs:
+    sales_etl_job_v2:
+      name: sales_etl_bundle_v2
+
+      tasks:
+        - task_key: transform_sales
+
+          notebook_task:
+            notebook_path: ../src/sales_etl.py
+
+            base_parameters:
+              target_env: ${bundle.target}
