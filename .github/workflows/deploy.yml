@@ -62,3 +62,7 @@ jobs:
           echo "Validating Bundle..."
 
           databricks bundle validate -t dev
+          
+          echo "Preview DEV deployment"
+
+          databricks bundle plan -t dev
