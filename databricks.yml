@@ -9,6 +9,14 @@ targets:
     mode: development
     default: true
 
+    resources:
+      jobs:
+        sales_etl_job_v2:
+          permissions:
+            - level: CAN_VIEW
+              service_principal_name: "43abfba0-1b0b-433b-8e19-0e053daa8d80"
+
+
   prod:
     resources:
       jobs:

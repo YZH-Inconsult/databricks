@@ -1,10 +1,6 @@
 name: Databricks CI/CD
 
 on:
-  push:
-    branches:
-      - main
-
   workflow_dispatch:
 
 permissions:
@@ -12,7 +8,7 @@ permissions:
 
 jobs:
   validate:
-    name: Validate Databricks Bundle
+    name: Validate DEV Bundle
     runs-on: ubuntu-latest
 
     steps:
@@ -22,10 +18,47 @@ jobs:
       - name: Install Databricks CLI
         uses: databricks/setup-cli@v1.33.0
 
-      - name: Validate DEV Bundle
+      - name: Authenticate and validate
+        shell: bash
         env:
           DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
-          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          SP_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+          SP_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+
         run: |
-          databricks --version
+          set -euo pipefail
+
+          echo "Requesting OAuth token..."
+
+          TOKEN=$(curl -fsS \
+            "$DATABRICKS_HOST/oidc/v1/token" \
+            --user "$SP_CLIENT_ID:$SP_CLIENT_SECRET" \
+            --data-urlencode "grant_type=client_credentials" \
+            --data-urlencode "scope=jobs workspace" \
+            | jq -er '.access_token | select(length > 0)')
+
+          echo "::add-mask::$TOKEN"
+
+          export DATABRICKS_TOKEN="$TOKEN"
+          export DATABRICKS_AUTH_TYPE="pat"
+
+          echo "Checking identity..."
+
+          CURRENT_ID=$(databricks current-user me -o json \
+            | jq -er '.userName')
+
+          if [[ "$CURRENT_ID" != "$SP_CLIENT_ID" ]]; then
+            echo "Unexpected identity"
+            exit 1
+          fi
+
+          echo "Service Principal verified"
+
+          echo "Checking DEV Job access..."
+
+          databricks jobs get 303815802626176 -o json \
+            | jq '.settings.name'
+
+          echo "Validating Bundle..."
+
           databricks bundle validate -t dev
